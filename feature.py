@@ -48,6 +48,80 @@ def load_feature_dictionary(file):
             glove_map[word] = np.array(embedding, dtype=float)
     return glove_map
 
+def main(args):
+    train = load_tsv_dataset(args.train_input)
+    test = load_tsv_dataset(args.test_input)
+    validation = load_tsv_dataset(args.validation_input)
+    dictionary = load_feature_dictionary(args.feature_dictionary_in)
+    feat_extract(train, dictionary, args.train_out)
+    feat_extract(test, dictionary, args.test_out)
+    feat_extract(validation, dictionary, args.validation_out)
+    pass
+
+def trim(review_arr, dictionary):
+    """
+    Inputs:
+    - Review- string
+    - Dictionary- An np.ndarray of shape N. N is the number of data points in 
+        the tsv file.
+        Each element dataset[i] is a tuple (label, review), where the label is
+        an integer (0 or 1) and the review is a string.
+    """
+    trimmed = []
+    for word in review_arr:
+        if word in dictionary:
+            trimmed.append(word)
+    #assert all words in trimmed are in dictionary
+    for word in trimmed:
+        assert word in dictionary, f"Error: '{word}' not found in dictionary"
+    
+    return trimmed
+
+def GloVe(review, dictionary):
+    """
+    Inputs:
+    - List of significant words in review
+    Action:
+    - average feature value of each glove embedding of all words
+    Output: 
+    - array of VECTOR_LEN features
+    """
+    gloved = [0]*VECTOR_LEN
+    M = len(review)
+    for i in range(VECTOR_LEN):
+        sum = 0
+        for word in review:
+            assert word in dictionary, f"Error: '{word}' not found in dictionary"
+            sum += dictionary[word][i]
+        average = sum/M
+        gloved[i] = float(average)
+    return gloved
+
+def feat_extract(dataset, dictionary, outfile):
+    """
+    Inputs:
+    - Dataset- An np.ndarray of shape N. N is the number of data points in the 
+        tsv file. Each element dataset[i] is a tuple (label, review), where the 
+        label is an integer (0 or 1) and the review is a string.
+    - Dictionary- A dictionary indexed by words, returning the corresponding 
+        glove embedding np.ndarray.
+    Action:
+    - average feature value of each glove embedding of all words
+    Output: 
+    - array of VECTOR_LEN features
+    """
+
+    with open(outfile, 'w', newline='') as file:
+        for review in dataset:
+            review_arr = review[1].split()
+            printable = str(review[0])
+            gloved = GloVe(trim(review_arr, dictionary), dictionary)
+            for feature in gloved:
+                printable += "\t" + f"{float(feature):.6f}"
+            file.write(printable + "\n")
+    return True
+
+        
 
 if __name__ == '__main__':
     # This takes care of command line argument parsing for you!
@@ -66,3 +140,4 @@ if __name__ == '__main__':
     parser.add_argument("test_out", type=str, 
                         help='path to output .tsv file to which the feature extractions on the test data should be written')
     args = parser.parse_args()
+    main(args)
