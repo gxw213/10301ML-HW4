@@ -52,6 +52,7 @@ def main(args):
     train = load_tsv_dataset(args.train_input)
     test = load_tsv_dataset(args.test_input)
     validation = load_tsv_dataset(args.validation_input)
+    
     dictionary = load_feature_dictionary(args.feature_dictionary_in)
     feat_extract(train, dictionary, args.train_out)
     feat_extract(test, dictionary, args.test_out)
@@ -71,10 +72,6 @@ def trim(review_arr, dictionary):
     for word in review_arr:
         if word in dictionary:
             trimmed.append(word)
-    #assert all words in trimmed are in dictionary
-    for word in trimmed:
-        assert word in dictionary, f"Error: '{word}' not found in dictionary"
-    
     return trimmed
 
 def GloVe(review, dictionary):
@@ -91,7 +88,6 @@ def GloVe(review, dictionary):
     for i in range(VECTOR_LEN):
         sum = 0
         for word in review:
-            assert word in dictionary, f"Error: '{word}' not found in dictionary"
             sum += dictionary[word][i]
         average = sum/M
         gloved[i] = float(average)
@@ -119,7 +115,7 @@ def feat_extract(dataset, dictionary, outfile):
             for feature in gloved:
                 printable += "\t" + f"{float(feature):.6f}"
             file.write(printable + "\n")
-    return True
+    return
 
         
 
